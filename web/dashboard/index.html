@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard — Onextap</title>
+  <!-- Nothing to show a search engine. robots.txt lets
+       crawlers fetch it so that they read this. -->
+  <meta name="robots" content="noindex">
+  <!-- The landing page's faces, from the same stylesheet (see css/tokens.css). -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/workspaces.css">
+  <link rel="stylesheet" href="css/job-match.css">
+  <link rel="stylesheet" href="css/job-actions.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <div class="app" id="app" data-view="home" data-dock="left" aria-busy="true">
+
+    <header class="topbar">
+      <a class="brand" href="#/" aria-label="Onextap dashboard home">
+        <!-- The landing page's mark (demo: features/nav). -->
+        <svg class="brand-mark" viewBox="0 0 92.84 100" aria-hidden="true"><path fill-rule="evenodd" d="M92.84 50.05C92.84 58.13 91.43 66.31 88.03 74C84.63 81.69 78.91 88.7 71.49 93.27C64.07 97.84 55.26 100.02 46.54 100C37.82 99.98 29.01 97.86 21.55 93.33C14.1 88.79 8.34 81.79 4.9 74.08C1.47 66.38 -0.01 58.17 0 50.05C0.01 41.92 1.47 33.72 4.88 26C8.29 18.27 14.01 11.19 21.5 6.67C28.98 2.15 37.8 0.02 46.54 0C55.27 -0.02 64.11 2.17 71.53 6.75C78.96 11.34 84.66 18.38 88.05 26.08C91.44 33.78 92.84 41.97 92.84 50.05ZM83.91 50.05C85.07 56.57 86.01 64.05 84.27 71.83C82.53 79.61 77.58 87.16 70.39 91.36C63.2 95.56 54.24 95.87 46.54 94.19C38.84 92.5 32.11 88.77 26.89 84.08C21.67 79.4 17.89 73.9 15.11 68.19C12.32 62.49 10.31 56.58 9.12 50.05C7.92 43.52 7.03 36.02 8.77 28.24C10.52 20.46 15.54 12.99 22.71 8.78C29.88 4.56 38.84 4.24 46.54 5.91C54.24 7.58 60.99 11.29 66.19 16.01C71.39 20.72 75.22 26.16 78.02 31.87C80.83 37.58 82.74 43.52 83.91 50.05Z"/></svg>
+        <span class="brand-name">Onextap</span>
+      </a>
+
+      <div class="topbar-actions">
+        <button class="icon-btn" id="hints" type="button" data-icon="bulb" aria-label="Replay the tour" data-tip="Tips"></button>
+        <button class="icon-btn" id="feedback-trigger" type="button" data-icon="message" aria-label="Feedback" data-tip="Feedback"
+                popovertarget="feedback-pop"></button>
+
+        <!-- An issue or an idea: the Contact page's feedback window, opened on that subject (?kind=). -->
+        <div class="feedback-pop" id="feedback-pop" popover role="dialog" aria-labelledby="feedback-q">
+          <p class="feedback-q" id="feedback-q">What would you like to share?</p>
+          <div class="feedback-kinds">
+            <a href="/dashboard/contact/?kind=bug" data-kind="bug" data-icon="alert"><strong>Issue</strong><span>something’s broken</span></a>
+            <a href="/dashboard/contact/?kind=idea" data-kind="idea" data-icon="bulb"><strong>Idea</strong><span>to improve Onextap</span></a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="stage">
+      <!-- On the home view this is the centred hero; inside a workspace it becomes the dock. -->
+      <aside class="dock" id="dock" aria-label="Profile and navigation">
+        <!-- Outside .dock-body, which scrolls: its menus would be cut off there. -->
+        <div class="dock-bar" id="dock-bar">
+          <span class="dock-grip" data-icon="grip" aria-hidden="true" title="Drag to move · double-click to re-dock"></span>
+          <div class="settings" id="settings">
+            <button class="icon-btn settings-trigger" id="settings-trigger" type="button" data-icon="settings" data-tip="Settings"
+                    aria-label="Settings" aria-haspopup="menu" aria-expanded="false" aria-controls="settings-menu"></button>
+
+            <div class="menu" id="settings-menu" role="menu" aria-label="Settings">
+              <button type="button" role="menuitem" data-action="change-avatar" data-icon="image">Change avatar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dock-body">
+          <div class="profile">
+            <div class="avatar" id="avatar"></div>
+            <div class="profile-text">
+              <h1 class="user-name" data-bind="name"></h1>
+              <span class="plan-tag" id="plan-tag" data-bind="plan"></span>
+            </div>
+          </div>
+
+          <p class="tagline" id="tagline"></p>
+
+          <nav class="nav" id="nav" aria-label="Workspaces"></nav>
+        </div>
+
+        <!-- The sidebar's own settings (js/dock.js reads data-dock-to and data-rail-to). -->
+        <div class="dock-foot">
+          <div class="settings" id="dock-menu">
+            <button class="icon-btn icon-btn-sm" id="dock-menu-trigger" type="button" data-icon="dockLeft" data-tip="Sidebar"
+                    aria-label="Sidebar" aria-haspopup="menu" aria-expanded="false" aria-controls="dock-menu-list"></button>
+            <div class="menu menu-sm" id="dock-menu-list" role="menu" aria-label="Sidebar">
+              <button type="button" role="menuitemradio" data-action="dock" data-dock-to="left" data-icon="dockLeft">Dock left</button>
+              <button type="button" role="menuitemradio" data-action="dock" data-dock-to="right" data-icon="dockRight">Dock right</button>
+              <button type="button" role="menuitemradio" data-action="dock" data-dock-to="float" data-icon="float">Undock</button>
+              <div class="menu-sep" role="separator"></div>
+              <button type="button" role="menuitemcheckbox" data-action="dock" data-rail-to="collapsed" data-icon="collapse">Collapse</button>
+              <button type="button" role="menuitemcheckbox" data-action="dock" data-rail-to="hover" data-icon="pointer">Expand on hover</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dock-resize" id="dock-resize" role="separator" aria-orientation="vertical"
+             aria-label="Resize panel" title="Drag to resize · double-click to reset" tabindex="0"></div>
+      </aside>
+
+      <section class="workspace" id="workspace" tabindex="-1"></section>
+    </main>
+  </div>
+
+  <div class="snap-hint" data-side="left" aria-hidden="true"></div>
+  <div class="snap-hint" data-side="right" aria-hidden="true"></div>
+
+  <input type="file" id="avatar-input" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

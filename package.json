@@ -1,0 +1,20 @@
+{
+  "name": "onextap-dashboard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test \"test/**/*.test.js\"",
+    "sweep": "node sweep/run.js",
+    "add-boards": "node sweep/add-boards.js"
+  },
+  "devDependencies": {
+    "vite": "^5.0.8"
+  },
+  "dependencies": {
+    "groq-sdk": "^0.15.0",
+    "unpdf": "^1.9.1"
+  }
+}

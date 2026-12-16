@@ -1,0 +1,6 @@
+# Boards the directory lists miss; `npm run add-boards -- <url-or-slug>` appends to this file.
+ats,slug
+ashby,sarvam
+ashby,clickhouse
+ashby,tekion
+ashby,cerebras

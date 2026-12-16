@@ -1,0 +1,54 @@
+name: Sweep jobs
+
+on:
+  schedule:
+    - cron: '30 21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sweep-jobs
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    # The daily run costs nothing until JOBS_INDEX_REPO is set; a manual run always sweeps.
+    if: vars.JOBS_INDEX_REPO != '' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Keeps the dead-board skip list between runs.
+      - uses: actions/cache@v4
+        with:
+          path: sweep/.cache
+          key: sweep-cache-${{ github.run_id }}
+          restore-keys: sweep-cache-
+
+      - run: npm ci && npm run sweep
+
+      - name: Publish index
+        if: vars.JOBS_INDEX_REPO != ''
+        env:
+          REPO: ${{ vars.JOBS_INDEX_REPO }}
+          TOKEN: ${{ secrets.JOBS_INDEX_DEPLOY_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Secret JOBS_INDEX_DEPLOY_TOKEN is empty or missing; cannot publish the jobs index."
+            exit 1
+          fi
+          cd web/public/jobs-index
+          touch .nojekyll
+          git init -b gh-pages
+          git add -A
+          git -c "user.name=github-actions[bot]" -c "user.email=41898282+github-actions[bot]@users.noreply.github.com" commit -m "Update jobs index"
+          # Force: one commit, so the repo doesn't grow by the index's size every day.
+          git push --force "https://x-access-token:${TOKEN}@github.com/${REPO}.git" gh-pages

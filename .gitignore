@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.env
+.env.local
+# Job Match: the sweep's output and cache.
+web/public/jobs-index/
+sweep/.cache/
