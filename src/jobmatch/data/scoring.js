@@ -1,5 +1,5 @@
 export const SCORING = {
-  weights: { title: 0.35, requirements: 0.4, experience: 0.25 },
+  weights: { title: 0.3, requirements: 0.4, experience: 0.3 },
   titleTiers: { primary: 1, secondary: 0.8, adjacent: 0.6, partial: 0.4 },
   noReq: 0.8,
   minReq: 3,
