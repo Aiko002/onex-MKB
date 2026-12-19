@@ -21,7 +21,7 @@ test('fromResume maps parsed records and fixtures', () => {
     education: [{ degree: 'BSc', field: 'CS' }] } });
   assert.deepEqual(rec.skills, ['Java', 'SQL']);
   assert.deepEqual(rec.experience, [{ title: 'QA Engineer', company: 'A', start: '2020-01', end: 'Present', current: false, type: '', description: 'tests' }]);
-  assert.equal(rec.country, 'IN');
+  assert.equal(rec.country, null);
   const fx = fromResume(fixture('sdet'));
   assert.match(fx.experience[0].description, /Playwright/);
   assert.equal(fx.experience[0].start, '2023-02');
@@ -29,14 +29,12 @@ test('fromResume maps parsed records and fixtures', () => {
   assert.match(fromResume({ parsed: { summary: 'Hello', skills: ['Go'] } }).text, /Hello\nGo/);
 });
 
-test('country from the resume header', () => {
+test('the resume text is never read for a country', () => {
   const c = (cvText) => fromResume({ cvText }).country;
-  assert.equal(c('Georgia Smith\nLondon, UK'), 'GB');
-  assert.equal(c('Jordan Miller\nLondon, UK'), 'GB');
-  assert.equal(c('Alex\nalex@example.com | linkedin.com/in/alex | Bengaluru, India'), 'IN');
-  assert.equal(c('Alex\nno place here'), null);
-  assert.equal(fromResume(fixture('sales')).country, 'GB');
-  assert.equal(fromResume(fixture('marketing')).country, 'CA');
+  assert.equal(c('Georgia Smith\nLondon, UK'), null);
+  assert.equal(c('Alex\nalex@example.com | linkedin.com/in/alex | Bengaluru, India'), null);
+  assert.equal(c('Alex\nMarketing Manager, Acme Toronto, Canada'), null);
+  for (const n of NAMES) assert.equal(fromResume(fixture(n)).country, null, n);
 });
 
 test('fromProfile maps profiles', () => {
@@ -109,7 +107,7 @@ test('SDET fixture', () => {
   const c = buildCandidate(fromResume(fixture('sdet')));
   assert.ok(c.roles.primary.some((r) => r.id === 'qa_automation'));
   assert.ok(c.roles.related.length > 0);
-  assert.equal(c.country, 'IN');
+  assert.equal(c.country, null);
   const ids = [...c.roles.primary, ...c.roles.related].map((r) => r.id);
   assert.equal(new Set(ids).size, ids.length);
   const tiers = c.roles.related.map((r) => r.tier);

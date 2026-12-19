@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   experienceLabel, matchTone, placeOf, collapseRoles, placesOf, placesSummary, relatedCounts, defaultCountries,
+  phoneCountry, resumeCountries,
 } from '../../web/dashboard/js/jobmatch/view-model.js';
 
 const job = (id, title, roles, extra = {}) => ({
@@ -66,4 +67,35 @@ test('defaultCountries', () => {
   assert.deepEqual(defaultCountries(null, 'en'), ['US']);
   assert.deepEqual(defaultCountries(null, 'not a tag!!'), []);
   assert.deepEqual(defaultCountries('gb', 'en-IN'), ['IN']);
+});
+
+test('phoneCountry reads the calling code of the first international number', () => {
+  const table = [
+    ['Sam\nPune, India | sam@example.com | +91 90000 00002', 'IN'],
+    ['+1 (510) 555-0147', 'US'],
+    ['(+44) 20 7946 0000', 'GB'],
+    ['0049 30 1234567', 'DE'],
+    ['Marketing Manager, Acme London\n+91 98765 43210', 'IN'],
+    ['+91 90000 00002\n2014 - 2018', 'IN'],
+    ['Grew revenue +40 percent, +2,000,000 in sales', null],
+    ['Phone (555) 010-0003, Toronto, Canada', null],
+    ['Postcode 00144 Rome', null],
+    ['', null],
+  ];
+  for (const [text, want] of table) assert.equal(phoneCountry(text), want, text);
+  assert.equal(phoneCountry(undefined), null);
+});
+
+test('resumeCountries: the profile once edited, else the phone code, else anywhere', () => {
+  const cv = 'Sam\nLondon, UK | +91 90000 00002';
+  const profile = (autofillData) => ({ name: 'Default', autofillData });
+  assert.deepEqual(resumeCountries(profile({ firstName: 'Sam', country: 'United States', address: { country: 'Canada' } }), cv), ['CA']);
+  assert.deepEqual(resumeCountries(profile({ email: 'sam@example.com', country: 'United States' }), cv), ['US']);
+  // Never edited (no name or email): its country is the editor's default, so the phone decides.
+  assert.deepEqual(resumeCountries(profile({ country: 'United States', address: { country: 'United States' } }), cv), ['IN']);
+  assert.deepEqual(resumeCountries(profile({ firstName: 'Sam' }), cv), ['IN']);
+  assert.deepEqual(resumeCountries(null, cv), ['IN']);
+  // No profile country and no international number: anywhere, whatever places the text names.
+  assert.deepEqual(resumeCountries(profile({}), 'Sam\nMarketing Manager, Acme London, UK\n(555) 010-0003'), []);
+  assert.deepEqual(resumeCountries(undefined, undefined), []);
 });

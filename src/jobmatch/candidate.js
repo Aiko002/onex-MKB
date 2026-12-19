@@ -37,23 +37,12 @@ function candidate(p, extra) {
 
 const firstCountry = (text) => parseLocation({ text }).countries[0] ?? null;
 
-// Skips line 1 (the name: "Jordan", "Georgia" read as countries) and contact parts.
-function headerCountry(cvText) {
-  const lines = cvText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(1, 6);
-  for (const line of lines) {
-    for (const part of line.split(/\s\|\s|•/)) {
-      if (/@|http|www|linkedin/i.test(part)) continue;
-      const code = firstCountry(part);
-      if (code) return code;
-    }
-  }
-  return null;
-}
-
+// The resume's text is never read for a country (a title, subtitle or employer's place would be taken for the CV's own):
+// Job Match picks the resume's default country from the profile and the phone's calling code instead.
 export function fromResume(storedResume) {
   const rec = obj(storedResume);
   const cvText = str(rec.cvText) || str(obj(rec.parsed).cvText);
-  return candidate(obj(rec.parsed ?? rec), (c) => ({ text: cvText || assemble(c), country: headerCountry(cvText) }));
+  return candidate(obj(rec.parsed ?? rec), (c) => ({ text: cvText || assemble(c) }));
 }
 
 export function fromProfile(profile) {

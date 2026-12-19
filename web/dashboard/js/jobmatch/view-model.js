@@ -1,4 +1,7 @@
 import { matchJobs } from '../../../../src/jobmatch/score.js';
+import { fromProfile } from '../../../../src/jobmatch/candidate.js';
+import { splitDialCode } from '../../../../src/resumeToProfile.js';
+import { COUNTRIES } from '../../../../extension/constants.js';
 
 export const PAGE_SIZE = 20;
 export const LEVEL_LABELS = { intern: 'Intern', junior: 'Junior', mid: 'Mid-level', senior: 'Senior', staff: 'Staff', principal: 'Principal', manager: 'Manager' };
@@ -52,6 +55,30 @@ export function relatedCounts(jobs, candidate, prefs, related) {
     counts.set(r.id, collapseRoles(matchJobs(own, candidate, { ...prefs, roles: [r] })).length);
   }
   return counts;
+}
+
+// An international number: "+91 98765 43210", "+1 (510) 555-0147", "0044 20 7946 0000". Never crosses a line.
+const PHONE = /(?:\+|\b00)[ \t]*\(?\d[\d \t().-]{6,}\d/g;
+
+// ISO code of the first phone number in the text with a calling code the country picker knows (+1 is the US), else null.
+export function phoneCountry(text) {
+  for (const [phone] of String(text ?? '').matchAll(PHONE)) {
+    const digits = phone.replace(/\D/g, '').length;
+    if (digits < 8 || digits > 15) continue;
+    const split = splitDialCode(phone);
+    const code = split && COUNTRIES.find((c) => c.dial_code === split.dial)?.code;
+    if (code) return code;
+  }
+  return null;
+}
+
+// A resume's default countries: the active profile's country once the profile has a name or email,
+// else the resume phone's calling code, else anywhere ([]).
+export function resumeCountries(profile, resumeText) {
+  const a = profile && typeof profile === 'object' ? profile.autofillData ?? profile : {};
+  const edited = [a?.firstName, a?.lastName, a?.email].some((v) => typeof v === 'string' && v.trim());
+  const code = (edited ? fromProfile(profile).country : null) ?? phoneCountry(resumeText);
+  return code ? [code] : [];
 }
 
 export function defaultCountries(country, language) {

@@ -4,7 +4,7 @@ import { fileDrop } from '../ui/file-drop.js';
 import { resumeSwitcher } from '../ui/switchers.js';
 import { storage } from '../util.js';
 import { indexBaseUrl, loadIndex } from '../jobmatch/index-data.js';
-import { PAGE_SIZE, LEVEL_LABELS, experienceLabel, collapseRoles, relatedCounts, defaultCountries } from '../jobmatch/view-model.js';
+import { PAGE_SIZE, LEVEL_LABELS, experienceLabel, collapseRoles, relatedCounts, defaultCountries, resumeCountries } from '../jobmatch/view-model.js';
 import { rolesPanel } from '../jobmatch/roles.js';
 import { filtersPanel } from '../jobmatch/filters.js';
 import { jobCard } from '../jobmatch/card.js';
@@ -61,6 +61,7 @@ export function mount(body, ctx) {
   let runSeq = 0;
   const loads = new Map();             // loadIndex promises by sorted groups, so a filter change does not refetch the manifest
   let sourceSeq = 0;
+  let countrySeq = 0;
   let editing = false;
   let countryCodes = [];
   let panel = null;
@@ -284,11 +285,32 @@ export function mount(body, ctx) {
     relOn = new Set();
     counts = null;
     editing = false;
+    const seq = ++countrySeq;
+    if (input && source === 'resume') {
+      // A resume's default countries need the profiles, so the run waits for them and starts with the right countries.
+      resumeDefaults(input.text).then((countries) => {
+        if (!alive || seq !== countrySeq) return;
+        filters = { ...filters, countries };
+        renderFilters();
+        update();
+      });
+      return;
+    }
     if (input) {
       filters = { ...filters, countries: defaultCountries(input.country, navigator.language) };
       renderFilters();
     }
     update();
+  }
+
+  // The active profile's country, else the resume phone's calling code, else anywhere. Unreadable profiles count as none.
+  async function resumeDefaults(text) {
+    try {
+      profileStore ??= await loadProfileStore();
+    } catch (e) {
+      log.warn('profiles unreadable', { errName: e?.name });
+    }
+    return resumeCountries(profileStore?.profiles?.[profileStore.activeProfileId] ?? null, text);
   }
 
   function update() {
