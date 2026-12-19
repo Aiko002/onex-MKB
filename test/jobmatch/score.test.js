@@ -75,7 +75,7 @@ test('location_unknown flag', () => {
 });
 
 test('score arithmetic', () => {
-  // title .8 (secondary), req 2/3 + .05, exp .7 (senior vs mid): .28 + .4*.71667 + .175 = .74167
+  // title .8 (secondary), req 2/3 + .05, exp .7 (senior vs mid): .24 + .4*.71667 + .21 = .73667
   const p = prefs({ roles: [role('r1', 'secondary')] });
   const r = scoreJob(job({ req: ['a', 'b', 'x'], pref: ['a', 'y'], level: 'senior' }), cand, p);
   assert.equal(r.score, 74);
