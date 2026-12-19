@@ -1,6 +1,6 @@
 import { test, mock, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { detectExperience } from '../../src/jobmatch/experience.js';
+import { detectExperience, rowKind } from '../../src/jobmatch/experience.js';
 
 before(() => mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-11') }));
 after(() => mock.timers.reset());
@@ -39,12 +39,51 @@ test('overlapping, touching and nested ranges merge; a gap does not count', () =
   assert.equal(years(row('Jan 2020', 'Dec 2020'), row('Jan 2022', 'Dec 2022')), 2);
 });
 
-test('internships are left out by type and by title', () => {
+test('internships count at half, by type and by title, and never set the level', () => {
   const rows = [row('Jan 2020', 'Dec 2020', { type: 'Internship' }), row('Jan 2021', 'Dec 2021', { title: 'Software Intern' })];
-  assert.equal(detectExperience(rows).years, 0);
-  assert.deepEqual(detectExperience(rows), { years: 0, level: 'junior', basis: 'none' });
+  assert.deepEqual(detectExperience(rows), { years: 1, level: 'junior', basis: 'years' });
+  // The 12 months the job covers count once, in full; the other 60 internship months count at half.
   const mixed = [{ title: 'Senior Engineer', start: 'Jan 2020', end: 'Dec 2020' }, { title: 'Intern', start: 'Jan 2020', end: 'Dec 2025' }];
-  assert.deepEqual(detectExperience(mixed), { years: 1, level: 'senior', basis: 'title' });
+  assert.deepEqual(detectExperience(mixed), { years: 3.5, level: 'senior', basis: 'title' });
+});
+
+test('jobs and freelance count in full', () => {
+  assert.equal(years(row('Jan 2020', 'Dec 2020', { title: 'Freelance Designer' })), 1);
+  assert.equal(years(row('Jan 2020', 'Dec 2020', { title: 'Designer', type: 'Freelance' })), 1);
+});
+
+test('volunteer, club and committee roles count for nothing and never set the level', () => {
+  const committee = { title: 'Head of Marketing Committee', start: 'Sep 2024', end: 'Present' };
+  const intern = { title: 'Marketing Intern', start: 'Jan 2024', end: 'Dec 2024' };
+  assert.deepEqual(detectExperience([committee]), { years: 0, level: 'junior', basis: 'none' });
+  assert.deepEqual(detectExperience([committee, intern]), { years: 0.5, level: 'junior', basis: 'years' });
+  for (const title of ['President, Robotics Club', 'Volunteer Tutor', 'Treasurer, Debating Society', 'Student Council Member', 'Student Union Officer', 'Sorority Chapter President']) {
+    assert.equal(years(row('Jan 2020', 'Dec 2020', { title })), 0, title);
+  }
+  assert.equal(years(row('Jan 2020', 'Dec 2020', { type: 'Volunteer' })), 0);
+  // A later volunteer row does not cut short a job whose end is missing.
+  assert.equal(years(row('Dec 2025', ''), row('Jan 2026', 'Jan 2026', { title: 'Volunteer Tutor' })), 1.1);
+});
+
+test('an internship never cuts short a job whose end is missing', () => {
+  assert.equal(years(row('Jan 2020', ''), row('Jun 2023', 'Aug 2023', { title: 'Intern' })), 7);
+  // A missing end on an internship means today only when nothing started after it.
+  assert.equal(years(row('Jun 2026', '', { title: 'Intern' })), 0.3);
+  assert.equal(years(row('Jan 2026', '', { title: 'Intern' }), row('Jun 2026', 'Jun 2026')), 0.1);
+});
+
+test('row kind: a stated type wins, then the title; the company is not read', () => {
+  const kinds = [
+    [{ title: 'Software Engineer', type: 'Internship' }, 'internship'],
+    [{ title: 'Intern', type: 'Volunteer' }, 'volunteer'],
+    [{ title: 'Marketing Intern', type: '' }, 'internship'],
+    [{ title: 'Marketing Intern' }, 'internship'],
+    [{ title: 'Head of Marketing Committee' }, 'volunteer'],
+    [{ title: 'Developer', type: 'Full-time' }, 'job'],
+    [{ title: 'Data Analyst', company: 'American Cancer Society' }, 'job'],
+    [{ title: 7, type: 3 }, 'job'],
+  ];
+  for (const [r, want] of kinds) assert.equal(rowKind(r), want, JSON.stringify(r));
 });
 
 test('rows without start are ignored for years but their title is used', () => {

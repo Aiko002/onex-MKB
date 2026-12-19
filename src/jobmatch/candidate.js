@@ -1,9 +1,8 @@
-import { detectExperience } from './experience.js';
+import { detectExperience, rowKind } from './experience.js';
 import { classifyWithSkills } from './titles.js';
 import { ROLES } from './data/roles.js';
 import { extractSkills } from './skills.js';
 import { parseLocation } from './location.js';
-import { levelFromTitle } from './level.js';
 import { degreeLevels } from './requirements.js';
 
 export { detectExperience };
@@ -98,15 +97,20 @@ export function buildCandidate(input, overrides = {}) {
   const ordered = [...rows.filter(running), ...rows.filter((r) => !running(r))].filter((r) => str(r.title));
   const hit = [];
   const interns = [];
+  const clubs = [];
   for (const r of ordered) {
-    const intern = levelFromTitle(r.title) === 'intern' || /intern/i.test(str(r.type));
-    for (const id of classifyWithSkills(r.title, [...mine])) if (!(intern ? interns : hit).includes(id)) (intern ? interns : hit).push(id);
+    const kind = rowKind(r);
+    const found = kind === 'internship' ? interns : kind === 'volunteer' ? clubs : hit;
+    for (const id of classifyWithSkills(r.title, [...mine])) if (!found.includes(id)) found.push(id);
   }
-  const ids = [...(hit.length ? hit : interns), ...list(obj(o.roles).add).filter((id) => byId.has(id))];
+  // Jobs first; internships when no job matches; volunteer and club roles only when neither does.
+  const ids = [...(hit.length ? hit : interns.length ? interns : clubs), ...list(obj(o.roles).add).filter((id) => byId.has(id))];
   const customs = list(o.customRoles).map(customRole);
   const overlap = (role) => role.skills.filter((s) => mine.has(s)).length;
   // The CV's own titles matched nothing: its latest title stays a role whatever the overrides add.
-  if (ordered.length && !hit.length && !interns.length) customs.unshift(customRole(ordered[0].title));
+  if (ordered.length && !hit.length && !interns.length && !clubs.length) {
+    customs.unshift(customRole((ordered.find((r) => rowKind(r) !== 'volunteer') ?? ordered[0]).title));
+  }
   if (!ordered.length && !ids.length && !customs.length) {
     const best = ROLES.filter((r) => overlap(r) > 0).sort((a, b) => overlap(b) - overlap(a) || overlap(b) / b.skills.length - overlap(a) / a.skills.length)[0];
     if (best) ids.push(best.id);

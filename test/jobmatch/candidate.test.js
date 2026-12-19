@@ -139,6 +139,19 @@ test('an unmatched title becomes one custom role that accepts that title', () =>
   assert.ok(compileTitleFilter(r.filter)(title));
 });
 
+test('roles: jobs first, then internships, then volunteer and club titles', () => {
+  const ids = (experience) => buildCandidate({ experience, skills: [] }).roles.primary.map((r) => r.id);
+  const committee = { title: 'Head of Marketing Committee', start: 'Sep 2024', end: 'Present' };
+  const intern = { title: 'Marketing Intern', start: 'Jun 2024', end: 'Aug 2024' };
+  assert.deepEqual(ids([committee, intern]), ['marketing_manager']);
+  assert.deepEqual(ids([{ title: 'Accountant', start: 'Jan 2023', end: 'May 2024' }, intern, committee]), ['accountant']);
+  assert.deepEqual(ids([committee]), ['marketing_leader']);
+  // Nothing matched: the custom role comes from the job, not the club.
+  const club = { title: 'President, Falconry Wrangler Club', start: 'Sep 2024', end: 'Present' };
+  assert.deepEqual(ids([club, { title: 'Falconry Wrangler Zz', start: 'Jan 2023', end: 'May 2024' }]), ['custom_falconry_wrangler_zz']);
+  assert.deepEqual(ids([club]), ['custom_president']);
+});
+
 test('no rows and odd input never throw', () => {
   const none = buildCandidate(empty);
   assert.equal(none.degree, null);
