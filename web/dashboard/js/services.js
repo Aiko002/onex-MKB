@@ -1,6 +1,7 @@
 // What the dashboard asks of this browser or the extension goes through here,
-// on the same client modules the extension popup uses (src/): the local
-// profile store, the extension messaging helpers. There is no backend.
+// on the shared client modules (src/): the local profile store, the extension
+// messaging helpers. There are no accounts; the only routes the site has are
+// the parser's three (parser/vitePlugin.js), called where they are used.
 //
 //   - profile data stays on the device (localStorage here, chrome.storage in
 //     the extension) and reaches the extension only by ONEXTAP_SYNC_DATA
@@ -8,7 +9,7 @@
 
 import { storage } from '@app/storage.js';
 import { getActiveLegacyProfile, hasSavedProfile } from '@app/profileStore.js';
-import { hasExtensionRuntime, readExtensionProfiles, syncProfileToExtension } from '@app/extensionClient.js';
+import { readExtensionProfiles, syncProfileToExtension } from '@app/extensionClient.js';
 import { log as baseLog } from '@app/logger.js';
 
 const log = baseLog.child('dashboard');
@@ -19,29 +20,16 @@ const AVATAR_KEY = (userId) => `onextap_avatar_${userId}`;
 // No accounts: one local user per browser.
 const LOCAL_USER_ID = 'local';
 
-function nameFrom(profile) {
-  const name = [profile?.firstName, profile?.lastName].map((s) => String(s || '').trim()).filter(Boolean).join(' ');
-  return name || 'You';
-}
-
-/**
- * The user, as the dashboard shows them: from this browser's profile.
- */
+/** The person, as this browser's active profile has them. An unnamed profile has no name to show. */
 export async function getCurrentUser() {
   const [profile, storedAvatar] = await Promise.all([
     getActiveLegacyProfile().catch(() => null),
     storage.get(AVATAR_KEY(LOCAL_USER_ID)).catch(() => null),
   ]);
   return {
-    id: LOCAL_USER_ID,
-    name: nameFrom(profile),
-    nameFromAccount: false,
-    email: profile?.email || '',
-    // Everything Premium is unlocked: no plans without the server.
-    plan: 'pro',
-    credits: Infinity,
+    name: [profile?.firstName, profile?.lastName].map((s) => String(s || '').trim()).filter(Boolean).join(' '),
+    email: String(profile?.email || '').trim(),
     avatarUrl: (typeof storedAvatar === 'string' && storedAvatar) || null,
-    createdAt: null,
   };
 }
 
@@ -67,7 +55,7 @@ function readImage(file) {
  * browser's storage — like the profile, it never goes to a server. Resolves
  * with the image's data URL.
  */
-export async function updateAvatar(file, userId) {
+export async function updateAvatar(file) {
   const { img, url } = await readImage(file);
   try {
     const side = Math.min(img.naturalWidth, img.naturalHeight);
@@ -78,7 +66,7 @@ export async function updateAvatar(file, userId) {
       (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side,
       0, 0, out, out);
     const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
-    await storage.setStrict(AVATAR_KEY(userId), dataUrl);
+    await storage.setStrict(AVATAR_KEY(LOCAL_USER_ID), dataUrl);
     return dataUrl;
   } finally {
     URL.revokeObjectURL(url);
@@ -86,9 +74,6 @@ export async function updateAvatar(file, userId) {
 }
 
 // ---------- The extension ----------
-
-/** True when this page can message an installed Onextap extension. */
-export const hasExtension = () => hasExtensionRuntime();
 
 /**
  * Pushes the active profile (the flat `user_profile` shape) to the extension
@@ -111,13 +96,11 @@ export async function syncToExtension(payload) {
 /**
  * Takes the extension's profiles when this browser's dashboard holds none
  * worth keeping (no profile with a name, email, answer or cover letter):
- * after Log out, which clears ours and not the extension's, after cleared
- * site data, or on a first visit from another browser profile. Runs at boot,
+ * after cleared site data, or on a first visit. Runs at boot,
  * before a workspace opens and makes a blank store. Extension 1.0.6 and later
  * (`profile-read`); with an older one the dashboard starts blank, and
- * syncProfileToExtension() keeps the blank profile from reaching it.
- * The extension's copy is the browser's, not the account's: the privacy page
- * says so. Never rejects.
+ * syncProfileToExtension() keeps the blank profile from reaching it. Never
+ * rejects.
  */
 export async function restoreFromExtension() {
   const worthKeeping = (p) => hasSavedProfile(p) || p?.coverLetters?.length > 0;
@@ -142,7 +125,8 @@ export async function restoreFromExtension() {
 
 // ---------- First run ----------
 
-export const tourSeen = {
+/** Whether the tips have opened by themselves once in this browser. */
+export const tipsSeen = {
   get: () => storage.get('onextap_tutorial_seen'),
   set: () => storage.set('onextap_tutorial_seen', true),
 };

@@ -1,0 +1,155 @@
+/* The nav: a glass rail built into the left edge, or a glass pill floating
+   at the top or bottom (js/shell/nav-rail.js). One element in both states.
+   Its parts are placed by transforms, so moving between the two is the same
+   parts travelling, not one nav swapped for another.
+
+   Glass is this and the profile card only. The material (references 02 and
+   03): a thin bright rim, brightest at two opposite corners, over soft inner
+   shading, and a blurred view of what is behind. */
+
+/* What the glass has to blur: green fading to cream, behind the nav only. */
+.glow, .glow::before, .glow::after { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.glow::before, .glow::after { content: ""; opacity: 0; transition: opacity 400ms var(--ease); }
+.glow::before {
+  right: auto; width: 440px;
+  background:
+    radial-gradient(300px 46vh at -40px 24%, var(--green), transparent 72%),
+    radial-gradient(340px 52vh at -90px 82%, var(--green), transparent 74%),
+    linear-gradient(to right, var(--green-soft), transparent 62%);
+}
+.glow::after { background: radial-gradient(520px 190px at 50% var(--glow-y, 100%), var(--green), transparent 72%); opacity: 0; }
+.app[data-nav="left"] ~ .glow::before { opacity: .85; }
+.app:not([data-nav="left"]) ~ .glow::after { opacity: .7; }
+.app[data-nav="top"] ~ .glow { --glow-y: 0%; }
+
+.rail {
+  --item: 64px;
+  --side: calc((var(--rail) - 48px) / 2);
+  --pill-w: calc(36px + var(--n) * var(--item) + 13px + 48px + 10px);
+  position: fixed; left: 0; top: 0; z-index: 40; width: var(--rail); height: 100dvh;
+  border-radius: 0 28px 28px 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  background: linear-gradient(170deg,
+    color-mix(in srgb, var(--cream-raised) 74%, transparent),
+    color-mix(in srgb, var(--cream-raised) 34%, transparent) 46%,
+    color-mix(in srgb, var(--green-soft) 52%, transparent));
+  -webkit-backdrop-filter: blur(20px) saturate(1.25); backdrop-filter: blur(20px) saturate(1.25);
+  box-shadow:
+    inset -1px 0 0 color-mix(in srgb, var(--maroon) 7%, transparent),
+    inset -10px 0 18px -14px color-mix(in srgb, var(--maroon) 26%, transparent),
+    inset 0 -26px 34px -30px color-mix(in srgb, var(--maroon) 30%, transparent);
+}
+.app[data-expanded] .rail:not([data-shape="pill"]) { width: var(--rail-open); }
+.rail[data-shape="pill"] {
+  left: calc(50% - var(--pill-w) / 2); width: var(--pill-w); height: var(--pill-h); border-radius: 32px;
+  background: linear-gradient(170deg,
+    color-mix(in srgb, var(--cream-raised) 76%, transparent),
+    color-mix(in srgb, var(--cream-raised) 48%, transparent) 55%,
+    color-mix(in srgb, var(--green-soft) 70%, transparent));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--maroon) 9%, transparent),
+    inset 0 -12px 18px -14px color-mix(in srgb, var(--maroon) 32%, transparent),
+    inset 0 10px 14px -12px var(--cream-raised),
+    0 14px 30px -20px color-mix(in srgb, var(--maroon) 34%, transparent);
+}
+.app[data-nav="top"] .rail { top: var(--pill-gap); }
+.app[data-nav="bottom"] .rail { top: calc(100dvh - var(--pill-gap) - var(--pill-h) - env(safe-area-inset-bottom)); }
+
+/* The rim. */
+.rail::before {
+  content: ""; position: absolute; inset: 0 0 0 -2px; padding: 1.5px; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(155deg, var(--cream-raised), color-mix(in srgb, var(--cream-raised) 30%, transparent) 38%, color-mix(in srgb, var(--cream-raised) 20%, transparent) 62%, var(--cream-raised));
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.rail[data-shape="pill"]::before { inset: 0; }
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .rail, .rail[data-shape="pill"] { background: var(--green-soft); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .rail, .rail[data-shape="pill"] { background: var(--green-soft); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* ---------- the parts ---------- */
+.rail > *, .rail nav > * { position: absolute; left: 0; top: 0; }
+.rail-grip { width: 48px; height: 32px; display: grid; place-items: center; border-radius: 12px; color: var(--text-2); cursor: grab; transform: translate(var(--side), 26px); }
+.rail-grip:hover { color: var(--text); background: color-mix(in srgb, var(--maroon) 7%, transparent); }
+.rail-item, .rail-cap, .rail-expand { width: calc(var(--rail) - var(--side) * 2); height: 48px; border-radius: 24px; }
+.app[data-expanded] .rail:not([data-shape="pill"]) :is(.rail-item, .rail-cap, .rail-expand) { width: calc(var(--rail-open) - var(--side) * 2); }
+.rail-item, .rail-expand { display: flex; align-items: center; padding-left: 14px; text-decoration: none; color: var(--text); }
+.rail-item { transform: translate(var(--side), calc(96px + var(--i) * 56px)); }
+.rail-item:hover:not([aria-current]), .rail-expand:hover { background: color-mix(in srgb, var(--maroon) 7%, transparent); }
+.rail-item[aria-current] { font-weight: var(--medium); }
+.rail-cap {
+  transform: translate(var(--side), calc(96px + var(--active, 0) * 56px)); background: var(--green); pointer-events: none;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--cream-raised) 70%, transparent), inset 0 -6px 10px -8px color-mix(in srgb, var(--maroon) 34%, transparent);
+}
+.rail-cap[data-none] { opacity: 0; }
+.rail-label { position: absolute; left: 46px; white-space: nowrap; opacity: 0; font-size: var(--size-base); }
+.app[data-expanded] .rail:not([data-shape="pill"]) .rail-label { opacity: 1; }
+.rail-sep {
+  width: calc(100% - var(--side) * 2); height: 1px; transform: translate(var(--side), calc(100dvh - 156px));
+  background: linear-gradient(to right, transparent, var(--line) 20%, var(--line) 80%, transparent);
+}
+.rail-avatar { width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; transform: translate(var(--side), calc(100dvh - 136px)); }
+.app[data-expanded] .rail:not([data-shape="pill"]) .rail-avatar { width: calc(var(--rail-open) - var(--side) * 2); }
+.rail-avatar:hover { background: color-mix(in srgb, var(--maroon) 7%, transparent); }
+.rail-avatar .avatar { margin-left: 5px; }
+.rail-avatar .rail-label { left: 54px; max-width: 136px; overflow: hidden; text-overflow: ellipsis; }
+.rail-avatar[aria-current] .avatar { box-shadow: 0 0 0 2px var(--cream-raised), 0 0 0 4px var(--maroon); }
+.rail-expand { transform: translate(var(--side), calc(100dvh - 72px)); }
+
+.rail[data-shape="pill"] .rail-grip { width: 28px; height: 48px; transform: translate(6px, 8px); }
+.rail[data-shape="pill"] .rail-item { width: var(--item); padding-left: calc(var(--item) / 2 - 10px); transform: translate(calc(36px + var(--i) * var(--item)), 8px); }
+.rail[data-shape="pill"] .rail-cap { width: var(--item); transform: translate(calc(36px + var(--active, 0) * var(--item)), 8px); }
+.rail[data-shape="pill"] .rail-sep { width: 1px; height: 24px; transform: translate(calc(42px + var(--n) * var(--item)), 20px); background: var(--line); }
+.rail[data-shape="pill"] .rail-avatar { transform: translate(calc(49px + var(--n) * var(--item)), 8px); }
+.rail[data-shape="pill"] .rail-expand { opacity: 0; visibility: hidden; transform: translate(calc(49px + var(--n) * var(--item)), 8px); }
+
+/* Everything moves together. */
+.app[data-ready] .rail { transition: left var(--med) var(--ease), top var(--med) var(--ease), width var(--med) var(--ease), height var(--med) var(--ease), border-radius var(--med) var(--ease), box-shadow var(--med) var(--ease); }
+.app[data-ready] :is(.rail > *, .rail nav > *) { transition: transform var(--med) var(--ease), width var(--med) var(--ease), height var(--med) var(--ease), padding var(--med) var(--ease), opacity var(--fast) var(--ease), background-color var(--fast) var(--ease), visibility var(--med); }
+.app[data-ready] .rail-label { transition: opacity var(--fast) var(--ease); }
+/* A resize is not a move, even one that crosses into the phone's layout. It has to win over every rule above and below. */
+.app[data-resizing] :is(.rail, .rail *) { transition: none !important; }
+/* In hand: it follows the pointer exactly, so its place is not eased. */
+.app[data-ready] .rail.is-dragging { transition-property: width, height, border-radius, box-shadow; }
+.rail.is-dragging, .rail.is-dragging * { cursor: grabbing; }
+html.is-nav-dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+
+/* ---------- where it can land ---------- */
+.zone {
+  position: fixed; z-index: 39; pointer-events: none; opacity: 0; border: 1.5px dashed var(--line-control); border-radius: 32px;
+  transition: opacity var(--fast) var(--ease), background-color var(--fast) var(--ease);
+}
+.zones[data-on] .zone { opacity: .55; }
+.zones[data-on] .zone[data-near] { opacity: 1; background: color-mix(in srgb, var(--green) 45%, transparent); border-style: solid; border-color: var(--maroon); }
+.zone[data-zone="left"] { left: -2px; top: 0; width: var(--rail); height: 100dvh; border-radius: 0 28px 28px 0; }
+.zone[data-zone="top"], .zone[data-zone="bottom"] { left: 50%; translate: -50% 0; width: var(--zone-w, 380px); height: var(--pill-h); }
+.zone[data-zone="top"] { top: var(--pill-gap); }
+.zone[data-zone="bottom"] { bottom: calc(var(--pill-gap) + env(safe-area-inset-bottom)); }
+
+/* ---------- avatar ---------- */
+.avatar {
+  display: grid; place-items: center; flex: none; overflow: hidden; width: 38px; height: 38px; border-radius: 50%;
+  background: var(--green); font-size: var(--size-sm); font-weight: var(--medium); letter-spacing: 0;
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+@media (max-width: 640px) {
+  :root { --rail: 60px; --pill-gap: 12px; }
+  .rail { --item: 56px; }
+  .rail-expand { display: none; }
+  .rail-avatar { transform: translate(var(--side), calc(100dvh - 76px)); }
+  .rail-sep { transform: translate(var(--side), calc(100dvh - 96px)); }
+}
+@media (max-width: 350px) { .rail { --item: 49px; } }
+/* A short window: closer together, so the avatar never meets the last icon. */
+@media (max-height: 520px) {
+  .rail:not([data-shape="pill"]) .rail-grip { transform: translate(var(--side), 8px); }
+  .rail:not([data-shape="pill"]) .rail-item { transform: translate(var(--side), calc(44px + var(--i) * 50px)); }
+  .rail:not([data-shape="pill"]) .rail-cap { transform: translate(var(--side), calc(44px + var(--active, 0) * 50px)); }
+  .rail:not([data-shape="pill"]) .rail-sep { opacity: 0; }
+  .rail:not([data-shape="pill"]) .rail-avatar { transform: translate(var(--side), calc(100dvh - 104px)); }
+  .rail:not([data-shape="pill"]) .rail-expand { transform: translate(var(--side), calc(100dvh - 54px)); }
+}

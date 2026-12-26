@@ -1,30 +1,8 @@
-import { reducedMotion } from './motion.js';
+import { h, ico } from './ui/dom.js';
 
-let transitionSeq = 0;
+export const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-/**
- * Runs a DOM update inside a View Transition when the browser supports it.
- * `kind` ('enter' | 'swap' | 'leave') is set on <html> as data-vt for the
- * length of the transition, so the CSS can choreograph the workspace sheet.
- */
-export function transition(update, kind = '') {
-  if (!document.startViewTransition || reducedMotion.matches) {
-    update();
-    return;
-  }
-  const root = document.documentElement;
-  const seq = ++transitionSeq;
-  if (kind) root.dataset.vt = kind;
-  else delete root.dataset.vt;
-  const vt = document.startViewTransition(update);
-  // An aborted transition (e.g. tab hidden mid-animation) still applies the update; ignore the rejection.
-  vt.ready.catch(() => {});
-  const done = () => {
-    if (seq === transitionSeq) delete root.dataset.vt;
-  };
-  vt.finished.then(done, done);
-}
-
+/** The dashboard's own look (where the nav is, filters): this browser's, never profile data. */
 export const storage = {
   get(key, fallback) {
     try {
@@ -46,15 +24,23 @@ export const storage = {
 let toastTimer;
 /**
  * A one-line notice at the foot of the screen. `type` is 'success' (the
- * default), 'error' (a clay dot, and it stays a little longer) or 'loading'
- * (a spinning dot, until the next toast replaces it).
+ * default), 'error' (an alert icon, and it stays a little longer) or
+ * 'loading' (a spinner, until the next toast replaces it).
  */
 export function toast(message, type = 'success') {
   const el = document.getElementById('toast');
-  el.textContent = message;
+  el.replaceChildren(
+    type === 'loading' ? h('span.spin', { 'aria-hidden': 'true' }) : ico(type === 'error' ? 'alert' : 'check', 18),
+    h('span', null, message));
   el.dataset.type = type;
   el.setAttribute('data-show', '');
+  // Shown again each time, so it is above a dialog opened since.
+  try { el.hidePopover?.(); } catch { /* was not showing */ }
+  try { el.showPopover?.(); } catch { /* no top layer: it is fixed over the page anyway */ }
   clearTimeout(toastTimer);
   if (type === 'loading') return;
-  toastTimer = setTimeout(() => el.removeAttribute('data-show'), type === 'error' ? 5200 : 3200);
+  toastTimer = setTimeout(() => {
+    el.removeAttribute('data-show');
+    try { el.hidePopover?.(); } catch { /* already gone */ }
+  }, type === 'error' ? 5200 : 3200);
 }

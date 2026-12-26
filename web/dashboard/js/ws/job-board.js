@@ -1,16 +1,16 @@
-import { fill } from '../ui/dom.js';
+import { h, fill } from '../ui/dom.js';
 import { note, spinner } from '../ui/controls.js';
 import { log as baseLog } from '@app/logger.js';
 
 const log = baseLog.child('job-board');
 
 // The Job Matches workspace: a loader. The matcher's dictionaries are ~80 KB
-// gzipped, so the view (job-match.js) is fetched only when this tab opens and
+// gzipped, so the view (job-match.js) is fetched only when this page opens and
 // stays out of the dashboard's first bundle.
 export function mount(body, ctx) {
   let alive = true;
   let view = null;
-  fill(body, spinner('Loading Job Matches…'));
+  fill(body, h('h1.display', null, 'Job board'), h('p.board-line', null, spinner('Loading your matches…')));
   import('./job-match.js')
     .then((mod) => {
       if (!alive) return;
@@ -19,7 +19,7 @@ export function mount(body, ctx) {
     })
     .catch((error) => {
       log.warn('job-match view failed to load', { errName: error?.name });
-      if (alive) fill(body, note('clay', 'Job Matches could not load. Reload the page to try again.'));
+      if (alive) fill(body, h('h1.display', null, 'Job board'), note('error', 'Job Matches could not load. Reload the page to try again.'));
     });
 
   return {
